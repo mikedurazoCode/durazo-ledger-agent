@@ -29,7 +29,7 @@ Firm: Durazo & Associates — confirmed 2026-12-03
 | 22 | Storage | Agent + firm knowledge base in a private GitHub repo. Client files on Mike's computer. The firm-wide knowledge base holds no client-identifying data (IRC §7216) |
 | 23 | Outputs | Branded PDF + Excel (formulas and drill-down) + QuickBooks import + Xero import + tab-delimited GL |
 | 24 | Suspense | Never in final statements; allowed in drafts only |
-| 25 | Pilot | Real client + Mike's hand-prepared financials as the answer key |
+| 25 | Pilot | Real client + Mike's hand-prepared financials as the answer key. **Amended 2026-12-03:** the Atlas pilot has no hand-prepared financials; accuracy is measured from firm corrections in the 100% Stage 1 review (share of postings left unchanged, by count and by dollars). Known limit: reviewing the agent's answer first tends to overstate agreement. |
 | 26 | Repo | New private repo created by Mike |
 
 ## Deliverables per engagement

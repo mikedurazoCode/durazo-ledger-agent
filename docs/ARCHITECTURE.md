@@ -403,7 +403,7 @@ No copyleft code (GPL/AGPL) is embedded, since those licenses can require releas
 ## 14. Testing and acceptance
 
 - **Unit tests:** parsers (one test case per bank and POS format), normalizer, double-entry math, every QC gate, loan math, sales clearing.
-- **Pilot (Atlas Heavy Hauling):** run blind, then compare to the firm's hand-prepared financials.
+- **Pilot (Atlas Heavy Hauling):** no hand-prepared financials exist (firm, 2026-12-03). Accuracy is measured from firm corrections in the 100% Stage 1 review: accuracy = postings left unchanged ÷ postings reviewed, by count and by dollars (Decision 25, amended). Statement-level checks rely on the QC gates (§11). Reviewing the agent's answer first tends to overstate agreement, so treat the pilot figure as an upper bound.
 
 **Acceptance criteria for go-live**
 
