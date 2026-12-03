@@ -5,7 +5,6 @@ description = "Deterministic double-entry engine for the Durazo Ledger Agent"
 requires-python = ">=3.11"
 dependencies = [
   "pdfplumber>=0.11",
-  "ofxparse>=0.21",
   "openpyxl>=3.1",
   "rapidfuzz>=3.0",
   "reportlab>=4.0",

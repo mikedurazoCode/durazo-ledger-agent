@@ -390,7 +390,7 @@ If any gate fails, the package is produced as **DRAFT**, watermarked, with the f
 - `decimal`
 - SQLite: the single-file database inside each client folder
 - `pdfplumber`: PDF statements
-- `ofxparse`: OFX/QFX bank files
+- OFX/QFX bank files: the engine's own parser (`engine/ledger/intake/ofx.py`). `ofxparse` was dropped in Phase 1 because it converts posting dates to UTC, which can move a transaction to the next or previous day, and so into the wrong month.
 - `openpyxl`: Excel
 - `rapidfuzz` (MIT license): fuzzy vendor matching
 - `reportlab`: PDFs (pure Python, works offline)
