@@ -97,6 +97,18 @@ def test_refine_batch_strips_known_city_and_expands_truncated_name():
     assert refine_batch([a, full, short2])[2].detail("truncated_name") == "EXAMPLE SUP"
 
 
+def test_refine_batch_keeps_a_cut_name_that_also_appears_in_full():
+    full = norm("DC 1234 Debit Card purch EXAMPL", "DC 1234 Debit Card purch EXAMPLE 77 5411 OTHER TOWN UT")
+    longer = norm("DC 1234 Debit Card purch EXAMPL", "DC 1234 Debit Card purch EXAMPLEFUEL 9 5542 OTHER TOWN UT")
+    cut31 = norm("Debit Withdrawal COMMENT EXAMPL", "1234")          # 31 chars: may be cut
+    assert len(cut31.txn.name) == 31
+    cut31 = type(cut31)(**{**cut31.__dict__, "vendor_norm": "EXAMPLE"})
+    # "EXAMPLE" is a prefix of EXAMPLEFUEL only, but EXAMPLE exists in full: keep it
+    assert refine_batch([full, longer, cut31])[2].vendor_norm == "EXAMPLE"
+    # without the full line it expands (31-char cut counts)
+    assert refine_batch([longer, cut31])[1].vendor_norm == "EXAMPLEFUEL"
+
+
 def test_numeric_city_slot_kept_as_ref():
     n = norm("DC 1234 Debit Card purch EXAMPL", "DC 1234 Debit Card purch EXAMPLE INSURANCE 6300 4737 UT")
     assert (n.detail("ref"), n.detail("city")) == ("4737", None)

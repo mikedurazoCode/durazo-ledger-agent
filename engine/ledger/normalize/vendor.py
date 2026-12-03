@@ -231,9 +231,10 @@ def refine_batch(lines: Iterable[Normalized]) -> list[Normalized]:
     1. Cities: the set of `city` values captured on lines whose MCC passed validation.
        A card vendor ending in one of them has it stripped ("MAVERIK SALT LAKE CIT" ->
        "MAVERIK"); the city moves to details. Never strips a vendor to nothing.
-    2. Truncated names: a vendor taken from a NAME of exactly OFX_NAME_WIDTH characters is
-       expanded to the one other vendor in the batch it is a strict prefix of ("WM SUPE"
-       -> "WM SUPERCENTER"). No unique candidate, or an exact match exists: left as is.
+    2. Truncated names: a vendor taken from a NAME that may have been cut at the OFX width
+       (32 characters, or 31 if the cut fell on a space) is expanded to the one other vendor
+       in the batch it is a strict prefix of ("WM SUPE" -> "WM SUPERCENTER"). Left as is when
+       the same name appears in full on a line that was not cut, or no unique candidate.
     Deterministic for a given batch; the raw text is untouched.
     """
     lines = list(lines)
@@ -252,10 +253,17 @@ def refine_batch(lines: Iterable[Normalized]) -> list[Normalized]:
                     n = replace(n, vendor_norm=v, details=tuple(sorted(det.items())))
                     break
         out.append(n)
+    def cut_short(n: Normalized) -> bool:
+        # The vendor came from NAME (not from a full MEMO), and NAME is 32 characters, or 31
+        # when the cut fell on a space the parser then stripped.
+        from_name = n.text != n.txn.memo.strip()
+        return from_name and len(n.txn.name.strip()) >= OFX_NAME_WIDTH - 1
+
     known = {n.vendor_norm for n in out if n.rail == "card" and n.vendor_norm}
+    full = {n.vendor_norm for n in out if n.rail == "card" and n.vendor_norm and not cut_short(n)}
     final = []
     for n in out:
-        if n.rail == "card" and len(n.txn.name.strip()) == OFX_NAME_WIDTH and n.vendor_norm:
+        if n.rail == "card" and n.vendor_norm and cut_short(n) and n.vendor_norm not in full:
             c = _compact(n.vendor_norm)
             longer = sorted({k for k in known if k != n.vendor_norm and _compact(k).startswith(c)})
             if len(longer) == 1:
