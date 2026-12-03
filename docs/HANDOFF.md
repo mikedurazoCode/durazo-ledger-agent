@@ -11,6 +11,7 @@ Last updated 2026-12-03 (cloud session). Read this first, then `ARCHITECTURE.md`
 - Firm decision: the chart-of-accounts review happens **after the Atlas pilot**, using real data.
 
 ## Next (Phase 1): Atlas Heavy Hauling pilot
+- **Phase 1 runs in a local Claude Code session on the firm computer (Ai-Agent).** Firm decision, 2026-12-03. A cloud session could not open the folder: Ai-Agent lists "Atlas Heavy Hauling" (also Mi Ranchito, La Condesa) under Remote Control but does not make it available to cloud sessions, and gives no reason. Running locally also keeps client files on the firm computer (Decision 22).
 - Client folder: `%USERPROFILE%\Desktop\Atlas Heavy Hauling`. The Letterhead 2026 PDF is in that folder.
 - Never modify the source files. Copy them into `_source\` inside the client folder, per ARCHITECTURE §5.
 - Steps:
