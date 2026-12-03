@@ -1,0 +1,129 @@
+# Durazo & Associates — Master Chart of Accounts
+# version: 0.1-draft   status: AWAITING FIRM REVIEW (Build plan Phase 0)
+#
+# Fields: num | en | es | type | normal (Dr/Cr) | cf (cash-flow class) | tax {sch_c, f1120s, f1065, f1120}
+# cf: cash | operating | investing | financing | noncash
+#
+# TAX-LINE VERIFICATION STATUS
+#   sch_c  : filled from working knowledge of the 2024-2025 Schedule C. verified: false.
+#            Must be checked against the official current-year form before go-live.
+#   f1120s, f1065, f1120 : PENDING. Left blank on purpose; these forms were renumbered in
+#            recent years (e.g., energy-efficient building deduction lines) and will be filled
+#            only from the official IRS PDFs.
+tax_line_verification:
+  sch_c:  {verified: false, source: null, tax_year: null}
+  f1120s: {verified: false, source: null, tax_year: null, status: pending}
+  f1065:  {verified: false, source: null, tax_year: null, status: pending}
+  f1120:  {verified: false, source: null, tax_year: null, status: pending}
+
+accounts:
+# ── 1000 ASSETS ─────────────────────────────────────────────
+- {num: 1000, en: Operating Checking,            es: Cuenta de Cheques Operativa,     type: asset, normal: Dr, cf: cash}
+- {num: 1010, en: Savings,                       es: Cuenta de Ahorros,               type: asset, normal: Dr, cf: cash}
+- {num: 1050, en: Petty Cash,                    es: Caja Chica,                      type: asset, normal: Dr, cf: cash}
+- {num: 1100, en: Accounts Receivable,           es: Cuentas por Cobrar,              type: asset, normal: Dr, cf: operating}
+- {num: 1110, en: Factoring Reserve Receivable,  es: Reserva de Factoraje por Cobrar, type: asset, normal: Dr, cf: operating}
+- {num: 1200, en: Sales Clearing,                es: Cuenta Puente de Ventas,         type: asset, normal: Dr, cf: operating, must_zero: tolerance}
+- {num: 1210, en: Transfers Clearing,            es: Cuenta Puente de Transferencias, type: asset, normal: Dr, cf: cash, must_zero: exact}
+- {num: 1220, en: Payroll Clearing,              es: Cuenta Puente de Nómina,         type: asset, normal: Dr, cf: operating, must_zero: exact}
+- {num: 1299, en: Suspense (drafts only),        es: Cuenta Suspensiva (borradores),  type: asset, normal: Dr, cf: operating, must_zero: exact}
+- {num: 1300, en: Inventory,                     es: Inventario,                      type: asset, normal: Dr, cf: operating}
+- {num: 1350, en: Prepaid Expenses,              es: Gastos Pagados por Anticipado,   type: asset, normal: Dr, cf: operating}
+- {num: 1400, en: Security Deposits,             es: Depósitos en Garantía,           type: asset, normal: Dr, cf: investing}
+- {num: 1500, en: Vehicles & Trucks,             es: Vehículos y Camiones,            type: asset, normal: Dr, cf: investing}
+- {num: 1510, en: Trailers,                      es: Remolques,                       type: asset, normal: Dr, cf: investing}
+- {num: 1520, en: Machinery & Equipment,         es: Maquinaria y Equipo,             type: asset, normal: Dr, cf: investing}
+- {num: 1530, en: Furniture & Office Equipment,  es: Mobiliario y Equipo de Oficina,  type: asset, normal: Dr, cf: investing}
+- {num: 1540, en: Leasehold Improvements,        es: Mejoras a Locales Arrendados,    type: asset, normal: Dr, cf: investing}
+- {num: 1550, en: Buildings,                     es: Edificios,                       type: asset, normal: Dr, cf: investing}
+- {num: 1560, en: Land,                          es: Terrenos,                        type: asset, normal: Dr, cf: investing}
+- {num: 1700, en: Accumulated Depreciation,      es: Depreciación Acumulada,          type: contra_asset, normal: Cr, cf: noncash}
+- {num: 1800, en: Due from Shareholder/Owner,    es: Cuenta por Cobrar al Accionista, type: asset, normal: Dr, cf: financing}
+- {num: 1850, en: Other Assets,                  es: Otros Activos,                   type: asset, normal: Dr, cf: investing}
+
+# ── 2000 LIABILITIES ────────────────────────────────────────
+- {num: 2000, en: Credit Card Payable,           es: Tarjeta de Crédito por Pagar,    type: liability, normal: Cr, cf: operating, note: "one sub-account per card"}
+- {num: 2100, en: Accounts Payable,              es: Cuentas por Pagar,               type: liability, normal: Cr, cf: operating}
+- {num: 2150, en: Accrued Liabilities,           es: Pasivos Acumulados,              type: liability, normal: Cr, cf: operating}
+- {num: 2200, en: Payroll Taxes Payable,         es: Impuestos de Nómina por Pagar,   type: liability, normal: Cr, cf: operating}
+- {num: 2210, en: Wages Payable,                 es: Sueldos por Pagar,               type: liability, normal: Cr, cf: operating}
+- {num: 2300, en: Sales Tax Payable,             es: Impuesto sobre Ventas por Pagar, type: liability, normal: Cr, cf: operating}
+- {num: 2310, en: Tips Payable,                  es: Propinas por Pagar,              type: liability, normal: Cr, cf: operating}
+- {num: 2400, en: Line of Credit,                es: Línea de Crédito,                type: liability, normal: Cr, cf: financing}
+- {num: 2450, en: Merchant Cash Advance Payable, es: Anticipo de Efectivo Comercial por Pagar, type: liability, normal: Cr, cf: financing}
+- {num: 2500, en: Current Portion of Long-Term Debt, es: Porción Circulante de Deuda a Largo Plazo, type: liability, normal: Cr, cf: financing}
+- {num: 2700, en: Notes Payable – Equipment/Vehicles, es: Préstamos por Pagar – Equipo/Vehículos, type: liability, normal: Cr, cf: financing, note: "one sub-account per loan"}
+- {num: 2750, en: SBA / EIDL Loan Payable,       es: Préstamo SBA / EIDL por Pagar,   type: liability, normal: Cr, cf: financing}
+- {num: 2800, en: Loans from Shareholder/Owner,  es: Préstamos del Accionista,        type: liability, normal: Cr, cf: financing}
+
+# ── 3000 EQUITY (entity-specific accounts activated per client) ─
+- {num: 3000, en: Owner's Capital,               es: Capital del Propietario,         type: equity, normal: Cr, cf: financing, entity: [sch_c]}
+- {num: 3010, en: Owner Contributions,           es: Aportaciones del Propietario,    type: equity, normal: Cr, cf: financing, entity: [sch_c]}
+- {num: 3020, en: Owner Draws,                   es: Retiros del Propietario,         type: equity, normal: Dr, cf: financing, entity: [sch_c]}
+- {num: 3100, en: Common Stock,                  es: Capital Social,                  type: equity, normal: Cr, cf: financing, entity: [f1120s, f1120]}
+- {num: 3110, en: Additional Paid-in Capital,    es: Capital Adicional Pagado,        type: equity, normal: Cr, cf: financing, entity: [f1120s, f1120]}
+- {num: 3200, en: Shareholder Distributions,     es: Distribuciones a Accionistas,    type: equity, normal: Dr, cf: financing, entity: [f1120s], note: "sub-account per shareholder"}
+- {num: 3210, en: Dividends Paid,                es: Dividendos Pagados,              type: equity, normal: Dr, cf: financing, entity: [f1120]}
+- {num: 3300, en: Partner Capital,               es: Capital de los Socios,           type: equity, normal: Cr, cf: financing, entity: [f1065], note: "sub-account per partner"}
+- {num: 3310, en: Partner Contributions,         es: Aportaciones de los Socios,      type: equity, normal: Cr, cf: financing, entity: [f1065]}
+- {num: 3320, en: Partner Distributions,         es: Distribuciones a los Socios,     type: equity, normal: Dr, cf: financing, entity: [f1065]}
+- {num: 3900, en: Retained Earnings,             es: Utilidades Retenidas,            type: equity, normal: Cr, cf: noncash, entity: [f1120s, f1120]}
+- {num: 3950, en: Opening Balance Equity (must be zero after opening entry), es: Patrimonio de Apertura, type: equity, normal: Cr, cf: noncash, must_zero: exact}
+
+# ── 4000 REVENUE ────────────────────────────────────────────
+- {num: 4000, en: Sales / Service Revenue,       es: Ingresos por Ventas / Servicios, type: revenue, normal: Cr, cf: operating, tax: {sch_c: "1"}}
+- {num: 4100, en: Refunds & Allowances,          es: Devoluciones y Bonificaciones,   type: contra_revenue, normal: Dr, cf: operating, tax: {sch_c: "2"}}
+- {num: 4200, en: Fuel Surcharge Revenue,        es: Ingresos por Recargo de Combustible, type: revenue, normal: Cr, cf: operating, tax: {sch_c: "1"}, industry: [484]}
+- {num: 4900, en: Other Income,                  es: Otros Ingresos,                  type: revenue, normal: Cr, cf: operating, tax: {sch_c: "6"}}
+
+# ── 5000 COST OF GOODS SOLD / DIRECT COSTS ──────────────────
+- {num: 5000, en: Purchases / Materials,         es: Compras / Materiales,            type: cogs, normal: Dr, cf: operating, tax: {sch_c: "36"}}
+- {num: 5100, en: Direct Labor,                  es: Mano de Obra Directa,            type: cogs, normal: Dr, cf: operating, tax: {sch_c: "37"}}
+- {num: 5200, en: Subcontractors / Owner-Operators, es: Subcontratistas / Operadores Independientes, type: cogs, normal: Dr, cf: operating, tax: {sch_c: "11"}, note: "1099-NEC tracking"}
+- {num: 5300, en: Other Direct Costs,            es: Otros Costos Directos,           type: cogs, normal: Dr, cf: operating, tax: {sch_c: "39"}}
+
+# ── 6000 OPERATING EXPENSES ─────────────────────────────────
+- {num: 6000, en: Advertising & Marketing,       es: Publicidad y Mercadotecnia,      type: expense, normal: Dr, cf: operating, tax: {sch_c: "8"}}
+- {num: 6050, en: Bank & Merchant Fees,          es: Comisiones Bancarias y de Procesamiento, type: expense, normal: Dr, cf: operating, tax: {sch_c: "27b"}}
+- {num: 6060, en: Commissions & Fees,            es: Comisiones y Honorarios,         type: expense, normal: Dr, cf: operating, tax: {sch_c: "10"}}
+- {num: 6070, en: Contract Labor,                es: Mano de Obra Contratada,         type: expense, normal: Dr, cf: operating, tax: {sch_c: "11"}}
+- {num: 6100, en: Vehicle Expenses,              es: Gastos de Vehículos,             type: expense, normal: Dr, cf: operating, tax: {sch_c: "9"}}
+- {num: 6200, en: Depreciation,                  es: Depreciación,                    type: expense, normal: Dr, cf: noncash, tax: {sch_c: "13"}}
+- {num: 6250, en: Employee Benefits,             es: Prestaciones a Empleados,        type: expense, normal: Dr, cf: operating, tax: {sch_c: "14"}}
+- {num: 6300, en: Insurance – General,           es: Seguro – General,                type: expense, normal: Dr, cf: operating, tax: {sch_c: "15"}}
+- {num: 6350, en: "Health Insurance – Owner (S-corp >2% shareholder; Sch C: not a business deduction)", es: Seguro Médico – Propietario, type: expense, normal: Dr, cf: operating, tax: {sch_c: null}, note: "Sch C owner health insurance goes to Schedule 1, not Sch C; S-corp 2% shareholder via W-2"}
+- {num: 6400, en: Interest Expense – Mortgage,   es: Intereses – Hipoteca,            type: expense, normal: Dr, cf: operating, tax: {sch_c: "16a"}}
+- {num: 6410, en: Interest Expense – Other,      es: Intereses – Otros,               type: expense, normal: Dr, cf: operating, tax: {sch_c: "16b"}}
+- {num: 6420, en: Financing Cost – MCA / Factoring, es: Costo Financiero – Anticipos / Factoraje, type: expense, normal: Dr, cf: operating, tax: {sch_c: "27b"}}
+- {num: 6450, en: Legal & Professional Fees,     es: Honorarios Legales y Profesionales, type: expense, normal: Dr, cf: operating, tax: {sch_c: "17"}}
+- {num: 6500, en: Office Expense,                es: Gastos de Oficina,               type: expense, normal: Dr, cf: operating, tax: {sch_c: "18"}}
+- {num: 6510, en: Software & Subscriptions,      es: Software y Suscripciones,        type: expense, normal: Dr, cf: operating, tax: {sch_c: "18"}, note: "preparer may elect Part V"}
+- {num: 6520, en: Telephone & Internet,          es: Teléfono e Internet,             type: expense, normal: Dr, cf: operating, tax: {sch_c: "25"}}
+- {num: 6550, en: Retirement Plan Contributions, es: Aportaciones a Plan de Retiro,   type: expense, normal: Dr, cf: operating, tax: {sch_c: "19"}}
+- {num: 6600, en: Rent – Vehicles & Equipment,   es: Renta – Vehículos y Equipo,      type: expense, normal: Dr, cf: operating, tax: {sch_c: "20a"}}
+- {num: 6610, en: Rent – Building / Yard,        es: Renta – Local / Patio,           type: expense, normal: Dr, cf: operating, tax: {sch_c: "20b"}}
+- {num: 6700, en: Repairs & Maintenance,         es: Reparaciones y Mantenimiento,    type: expense, normal: Dr, cf: operating, tax: {sch_c: "21"}}
+- {num: 6750, en: Supplies,                      es: Suministros,                     type: expense, normal: Dr, cf: operating, tax: {sch_c: "22"}}
+- {num: 6800, en: Taxes & Licenses,              es: Impuestos y Licencias,           type: expense, normal: Dr, cf: operating, tax: {sch_c: "23"}}
+- {num: 6810, en: Payroll Taxes – Employer,      es: Impuestos de Nómina – Patronales, type: expense, normal: Dr, cf: operating, tax: {sch_c: "23"}}
+- {num: 6850, en: Travel,                        es: Viajes,                          type: expense, normal: Dr, cf: operating, tax: {sch_c: "24a"}}
+- {num: 6900, en: Utilities,                     es: Servicios Públicos,              type: expense, normal: Dr, cf: operating, tax: {sch_c: "25"}}
+- {num: 6950, en: Wages & Salaries,              es: Sueldos y Salarios,              type: expense, normal: Dr, cf: operating, tax: {sch_c: "26"}}
+- {num: 6960, en: Officer Compensation,          es: Compensación de Funcionarios,    type: expense, normal: Dr, cf: operating, entity: [f1120s, f1120]}
+- {num: 6970, en: Guaranteed Payments to Partners, es: Pagos Garantizados a Socios,   type: expense, normal: Dr, cf: operating, entity: [f1065]}
+- {num: 6980, en: Dues & Subscriptions,          es: Cuotas y Membresías,             type: expense, normal: Dr, cf: operating, tax: {sch_c: "27b"}}
+- {num: 6985, en: Training & Education,          es: Capacitación y Educación,        type: expense, normal: Dr, cf: operating, tax: {sch_c: "27b"}}
+- {num: 6990, en: Bad Debts,                     es: Cuentas Incobrables,             type: expense, normal: Dr, cf: operating, tax: {sch_c: "27b"}, note: "accrual basis only"}
+
+# ── 7000 OTHER INCOME / EXPENSE ─────────────────────────────
+- {num: 7000, en: Interest Income,               es: Ingresos por Intereses,          type: other_income, normal: Cr, cf: operating, tax: {sch_c: null}, note: "Sch C: generally reported on Schedule B, not Sch C"}
+- {num: 7100, en: Gain/Loss on Sale of Assets,   es: Ganancia/Pérdida en Venta de Activos, type: other_income, normal: Cr, cf: investing, tax: {sch_c: null}, note: "Form 4797"}
+- {num: 7200, en: Charitable Contributions,      es: Donativos,                       type: other_expense, normal: Dr, cf: operating, tax: {sch_c: null}, note: "not a Sch C deduction; separately stated for entities"}
+
+# ── 8000 TAX-LIMITED / NON-DEDUCTIBLE ───────────────────────
+- {num: 8100, en: Meals – 50% Deductible,        es: Comidas – 50% Deducible,         type: expense, normal: Dr, cf: operating, tax: {sch_c: "24b"}, deductible_pct: 50}
+- {num: 8110, en: Meals – DOT Hours-of-Service (80%), es: Comidas – Horas de Servicio DOT (80%), type: expense, normal: Dr, cf: operating, tax: {sch_c: "24b"}, deductible_pct: 80, cite: "IRC §274(n)(3)"}
+- {num: 8200, en: Entertainment (Non-deductible), es: Entretenimiento (No Deducible), type: expense, normal: Dr, cf: operating, tax: {sch_c: null}, deductible_pct: 0, cite: "IRC §274(a)"}
+- {num: 8300, en: Penalties & Fines (Non-deductible), es: Multas y Recargos (No Deducibles), type: expense, normal: Dr, cf: operating, tax: {sch_c: null}, deductible_pct: 0, cite: "IRC §162(f)"}
+- {num: 8400, en: Political & Lobbying (Non-deductible), es: Política y Cabildeo (No Deducible), type: expense, normal: Dr, cf: operating, tax: {sch_c: null}, deductible_pct: 0, cite: "IRC §162(e)"}
+- {num: 8500, en: Federal Income Tax (C-corp only), es: Impuesto Federal sobre la Renta (Corp. C), type: expense, normal: Dr, cf: operating, entity: [f1120], deductible_pct: 0}

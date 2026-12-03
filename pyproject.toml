@@ -1,0 +1,19 @@
+[project]
+name = "durazo-ledger"
+version = "0.1.0"
+description = "Deterministic double-entry engine for the Durazo Ledger Agent"
+requires-python = ">=3.11"
+dependencies = [
+  "pdfplumber>=0.11",
+  "ofxparse>=0.21",
+  "openpyxl>=3.1",
+  "rapidfuzz>=3.0",
+  "reportlab>=4.0",
+  "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+where = ["engine"]

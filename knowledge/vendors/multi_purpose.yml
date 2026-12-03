@@ -1,0 +1,18 @@
+# Vendors that sell many kinds of goods/services, or rails with no payee.
+# Confidence is capped at 0.60 unless a CLIENT ruling covers the vendor + amount pattern (ARCHITECTURE §7.3).
+vendors:
+  - AMAZON
+  - WALMART
+  - COSTCO
+  - SAMS CLUB
+  - HOME DEPOT
+  - LOWES
+  - TARGET
+  - PAYPAL
+  - VENMO
+  - ZELLE
+  - CASH APP
+rails_without_payee:
+  - ATM WITHDRAWAL
+  - CASH WITHDRAWAL
+  - CHECK          # check with no payee: look up check image/register first

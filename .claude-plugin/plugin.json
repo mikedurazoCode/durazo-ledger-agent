@@ -1,0 +1,6 @@
+{
+  "name": "durazo-ledger-agent",
+  "version": "0.1.0",
+  "description": "Turns client bank, credit card, loan, payroll and sales records into review-ready financial statements (P&L, Balance Sheet, Cash Flows, General Ledger, Transactions to Verify). Learns vendor classifications over time.",
+  "author": { "name": "Durazo & Associates, Inc." }
+}

@@ -1,0 +1,17 @@
+# Client data must never enter this repository (IRC §7216; Design Decision 22)
+_source/
+.ledger/
+Reports/
+*.sqlite
+*.pdf
+*.xlsx
+*.csv
+*.ofx
+*.qfx
+*.qbo
+!tests/fixtures/**
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/

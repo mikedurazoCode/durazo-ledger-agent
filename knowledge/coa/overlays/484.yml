@@ -1,0 +1,24 @@
+# Industry overlay: NAICS 484 — Truck Transportation (pilot: Atlas Heavy Hauling)
+# status: DRAFT — hypothesis until the onboarding (S0) research confirms the client's business.
+# Sub-accounts roll up to a master account for tax-line mapping.
+naics: ["484110", "484121", "484122", "484220", "484230"]
+accounts:
+- {num: 6110, parent: 6100, en: Fuel & DEF,                    es: Combustible y DEF}
+- {num: 6120, parent: 6100, en: Tolls & Scales,                es: Casetas y Básculas}
+- {num: 6130, parent: 6700, en: Tires,                         es: Llantas}
+- {num: 6140, parent: 6800, en: Permits & Oversize/Overweight Fees, es: Permisos y Cuotas de Sobredimensión/Sobrepeso}
+- {num: 6150, parent: 6800, en: IFTA Fuel Tax,                 es: Impuesto de Combustible IFTA}
+- {num: 6160, parent: 6800, en: Heavy Vehicle Use Tax (Form 2290), es: Impuesto por Uso de Vehículos Pesados (Forma 2290)}
+- {num: 6170, parent: 6800, en: IRP Registration & Plates,     es: Registro IRP y Placas}
+- {num: 6180, parent: 5300, en: Pilot/Escort Car Services,     es: Servicios de Carro Escolta}
+- {num: 6310, parent: 6300, en: Truck Insurance – Liability,   es: Seguro de Camión – Responsabilidad Civil}
+- {num: 6320, parent: 6300, en: Truck Insurance – Physical Damage, es: Seguro de Camión – Daños Físicos}
+- {num: 6330, parent: 6300, en: Cargo Insurance,               es: Seguro de Carga}
+- {num: 6515, parent: 6510, en: ELD / Telematics,              es: ELD / Telemática}
+- {num: 6525, parent: 6060, en: Load Boards & Dispatch Fees,   es: Bolsas de Carga y Despacho}
+- {num: 6860, parent: 6850, en: Driver Per Diem,               es: Viáticos de Choferes, note: "M&IE portion -> 8110 (80%)"}
+- {num: 6870, parent: 6800, en: Drug Testing & DOT Compliance, es: Pruebas Antidoping y Cumplimiento DOT}
+hard_routes:
+  - factoring_advances   # factoring company deposits are NOT revenue by themselves; reconcile to invoices
+  - equipment_financing  # dealer-funded purchases = noncash asset + loan
+kpis: [revenue_per_mile, cost_per_mile, fuel_pct_revenue, repairs_pct_revenue, operating_ratio, debt_service_coverage]
