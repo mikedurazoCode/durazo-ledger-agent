@@ -1,8 +1,8 @@
 # Processor / payment-rail prefixes stripped from raw bank descriptors.
 # The raw descriptor is always kept; the prefix is stored in `processor`.
 # Patterns are case-insensitive regexes anchored at the start of the descriptor.
-- {pattern: '^SQ \*',        processor: Square}
-- {pattern: '^TST\* ?',      processor: Toast}
+- {pattern: '^SQ (\* ?)?',    processor: Square}        # some banks drop the '*': 'SQ EL TACO MAN'
+- {pattern: '^TST(\* ?| )?',  processor: Toast}         # 'TST* X', 'TST X', and glued 'TSTLA COCINA'
 - {pattern: '^(PP\*|PAYPAL \*)', processor: PayPal}
 - {pattern: '^SP \* ?',      processor: Shopify}
 - {pattern: '^AMZN MKTP',    processor: Amazon Marketplace}
@@ -13,4 +13,5 @@
 - {pattern: '^STRIPE',       processor: Stripe}
 - {pattern: '^VENMO',        processor: Venmo}
 - {pattern: '^ZELLE',        processor: Zelle}
+- {pattern: '^DD (\* ?)?DOORDASH ?', processor: DoorDash}  # 'DD DOORDASH 7ELEVEN' -> merchant 7ELEVEN
 # A descriptor that is ONLY a processor prefix (no merchant) cannot be resolved by name -> question.

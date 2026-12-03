@@ -1,0 +1,116 @@
+# Bank descriptor formats (pipeline stage S2). Institution formats only: no client data.
+#
+# Each rule is tried in order against the transaction text; the first match wins.
+# Text = MEMO when MEMO is the full form of the (often truncated) NAME, else NAME + " " + MEMO.
+#   match       case-insensitive regex; named groups are captured.
+#   rest        optional regexes applied in order to the group `rest`; the first match adds its groups.
+#   vendor_from group that holds the vendor (merchant / company / member_name), or `memo`.
+#   vendor      literal vendor name when the rule has no vendor group.
+#   rail        card | ach | check | transfer | atm | cash | fee | interest | deposit | dispute | adjustment
+# Recognized groups: merchant company entry member_name member_ref share check_no last4 mcc city state ref kind
+# A line that matches no rule gets rail `unknown` and is reported; it is never dropped.
+
+formats:
+  # ---- Credit-union format seen in pilot data (Utah), 2026 ----
+  - id: cu_card_dc
+    match: '^DC (?P<last4>\d{4}) (?P<kind>Debit Card purch(?: return)?(?: Adjustment)?|Bill payment Card purch) (?P<rest>.+)$'
+    rest:
+      - '^(?P<merchant>.+?)\s+(?P<mcc>\d{4})\s+(?P<city>.+?)\s+(?P<state>[A-Z]{2})$'
+      - '^(?P<merchant>.+?)\s+(?P<state>[A-Z]{2})$'
+      - '^(?P<merchant>.+)$'
+    vendor_from: merchant
+    rail: card
+
+  - id: cu_card_bill_payment
+    match: '^(?P<kind>Bill payment Card purch) (?P<rest>.+)$'
+    rest:
+      - '^(?P<merchant>.+?)\s+(?P<state>[A-Z]{2})$'
+      - '^(?P<merchant>.+)$'
+    vendor_from: merchant
+    rail: card
+
+  - id: cu_card_comment
+    match: '^(?P<kind>Debit Card purch(?: return)?) COMMENT (?P<rest>.+)$'
+    rest:
+      - '^(?P<merchant>.+?)\s+(?P<state>[A-Z]{2})$'
+      - '^(?P<merchant>.+)$'
+    vendor_from: merchant
+    rail: card
+
+  - id: cu_pin_debit
+    match: '^Debit Withdrawal COMMENT (?P<merchant>.+?)(?:\s+(?P<ref>\d{3,}))?$'
+    vendor_from: merchant
+    rail: card
+
+  - id: cu_ach_company
+    match: '^ACH (?P<kind>Deposit|Withdrawal) COMPANY (?P<company>.+?) ENTRY (?P<entry>.*)$'
+    vendor_from: company
+    rail: ach
+
+  - id: cu_ach_comment_type
+    match: '^ACH (?P<kind>Deposit|Withdrawal) COMMENT TYPE\b'
+    vendor_from: memo
+    rail: ach
+
+  - id: cu_transfer_member
+    match: '^Home banking (?P<kind>Withdrawal|Deposit) Transfer.*?(?:to|from) COMMENT (?:To|From) (?P<member_name>.+?) (?P<member_ref>\d{4}) Share (?P<share>\d+)\s*$'
+    vendor_from: member_name
+    rail: transfer
+
+  - id: cu_transfer_share
+    match: '^Home banking (?P<kind>Withdrawal|Deposit) Transfer.*?\b(?:To|From) Share (?P<share>\d+)\s*$'
+    vendor: INTERNAL TRANSFER
+    rail: transfer
+
+  - id: cu_transfer_note
+    match: '^Home banking (?P<kind>Withdrawal|Deposit) Transfer'
+    vendor: INTERNAL TRANSFER
+    rail: transfer
+
+  - id: cu_draft
+    match: '^Draft Withdrawal DRAFT (?P<check_no>\d+)(?: TRACER (?P<ref>\d+))?'
+    vendor: CHECK
+    rail: check
+
+  - id: cu_check_withdrawal
+    match: '^Check Withdrawal\b'
+    vendor: CHECK
+    rail: check
+
+  - id: cu_atm
+    match: '^ATM Withdrawal (?:COMMENT )?(?P<rest>.*)$'
+    rest:
+      - '^(?P<merchant>.+?)\s+(?P<state>[A-Z]{2})$'
+      - '^(?P<merchant>.*)$'
+    vendor: ATM WITHDRAWAL
+    rail: atm
+
+  - id: cu_cash
+    match: '^Cash Withdrawal\b'
+    vendor: CASH WITHDRAWAL
+    rail: cash
+
+  - id: cu_fee
+    match: '^Fee Withdrawal\b'
+    vendor: BANK FEE
+    rail: fee
+
+  - id: cu_dividend
+    match: '^Dividend Deposit\b'
+    vendor: DIVIDEND
+    rail: interest
+
+  - id: cu_mobile_check_deposit
+    match: '^Check Deposit\b'
+    vendor: CHECK DEPOSIT
+    rail: deposit
+
+  - id: cu_dispute
+    match: '^(?:Deposit\s+CLAIM\s+PROVISIONAL\s+CREDI|Withdrawal\s+CLAIM\s+CREDIT\s+REVERSA).*?(?P<ref>\d+)?\s*$'  # bank pads with double spaces
+    vendor: CARD DISPUTE
+    rail: dispute
+
+  - id: cu_adjustment
+    match: '^Deposit Adjustment\b'
+    vendor: BANK ADJUSTMENT
+    rail: adjustment
