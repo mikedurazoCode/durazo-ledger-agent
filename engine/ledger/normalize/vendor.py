@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
+import iso18245
 import yaml
 
 from ledger.intake.ofx import OFXTransaction
@@ -36,6 +37,7 @@ class DescriptorRule:
     rest: tuple[re.Pattern, ...] = ()
     vendor_from: str | None = None
     vendor: str | None = None
+    mcc_max_city_len: int | None = None   # set = validate captured MCCs (see _mcc_ok)
 
 
 @dataclass(frozen=True)
@@ -79,6 +81,49 @@ def clean_vendor(raw: str) -> str:
     return _SPACES.sub(" ", out).strip()
 
 
+_DIGIT = re.compile(r"\d")
+
+
+def _mcc_ok(mcc: str, city: str | None, max_city_len: int) -> bool:
+    """A four-digit token is accepted as an MCC only when all of these hold:
+    - it is on the ISO 18245 list, outside 3000-3999 (reserved range: airline, car-rental
+      and hotel brand codes; there it is far more likely a street number);
+    - the city between it and the state has no digits and fits the institution's city
+      width (an address before the city makes it longer or puts digits in it), or is one
+      run of digits (card-not-present merchants put a number there; it is kept as `ref`).
+    A rejected token stays part of the merchant text; it is never guessed at."""
+    try:
+        code = iso18245.get_mcc(mcc)
+    except iso18245.MCCNotFound:
+        return False
+    if code.range.reserved:
+        return False
+    if not city:
+        return False
+    return city.isdigit() or (len(city) <= max_city_len and not _DIGIT.search(city))
+
+
+def _match_rest(rp: re.Pattern, rest: str, max_city_len: int | None) -> dict[str, str] | None:
+    """Match a rest pattern. When it captures an MCC that fails _mcc_ok, mask that token
+    and match again, so a later four-digit token can be the MCC (store numbers come first)."""
+    text = rest
+    while True:
+        m = rp.match(text)
+        if not m:
+            return None
+        # Groups are sliced from the original text: masking keeps every offset.
+        g = {k: rest[m.start(k):m.end(k)].strip() for k, v in m.groupdict().items() if v is not None}
+        g = {k: v for k, v in g.items() if v}
+        if max_city_len is None or "mcc" not in g:
+            return g
+        if _mcc_ok(g["mcc"], g.get("city"), max_city_len):
+            if g["city"].isdigit():
+                g["ref"] = g.pop("city")       # a number, not a city
+            return g
+        a, b = m.span("mcc")
+        text = text[:a] + "x" * (b - a) + text[b:]
+
+
 def _text_for(txn: OFXTransaction) -> str:
     name, memo = txn.name.strip(), txn.memo.strip()
     if memo and name and memo.upper().startswith(name.upper()[: max(1, min(len(name), 20))]) \
@@ -109,10 +154,9 @@ class Normalizer:
             rest = groups.pop("rest", None)
             if rest is not None:
                 for rp in rule.rest:
-                    rm = rp.match(rest)
-                    if rm:
-                        groups.update({k: v.strip() for k, v in rm.groupdict().items()
-                                       if v is not None and v.strip()})
+                    rg = _match_rest(rp, rest, rule.mcc_max_city_len)
+                    if rg is not None:
+                        groups.update(rg)
                         break
             if rule.vendor_from == "memo":
                 raw_vendor = txn.memo
@@ -147,7 +191,8 @@ def load_normalizer(knowledge_dir: str | Path = KNOWLEDGE) -> Normalizer:
             id=r["id"], match=re.compile(r["match"], re.IGNORECASE), rail=r["rail"],
             # Case-sensitive on purpose: a state code is two CAPITAL letters.
             rest=tuple(re.compile(x) for x in r.get("rest", [])),
-            vendor_from=r.get("vendor_from"), vendor=r.get("vendor")))
+            vendor_from=r.get("vendor_from"), vendor=r.get("vendor"),
+            mcc_max_city_len=(r.get("mcc_check") or {}).get("max_city_len")))
     procs = [Processor(re.compile(p["pattern"], re.IGNORECASE), p["processor"])
              for p in yaml.safe_load((kd / "rules" / "processors.yml").read_text(encoding="utf-8"))]
     return Normalizer(rules, procs)

@@ -6,6 +6,9 @@
 #   rest        optional regexes applied in order to the group `rest`; the first match adds its groups.
 #   vendor_from group that holds the vendor (merchant / company / member_name), or `memo`.
 #   vendor      literal vendor name when the rule has no vendor group.
+#   mcc_check   validate a captured `mcc` (ISO 18245 list, not 3000-3999, plausible city);
+#               max_city_len = the institution's city width. A failed token is masked and the
+#               pattern retried, then the next rest pattern is tried.
 #   rail        card | ach | check | transfer | atm | cash | fee | interest | deposit | dispute | adjustment
 # Recognized groups: merchant company entry member_name member_ref share check_no last4 mcc city state ref kind
 # A line that matches no rule gets rail `unknown` and is reported; it is never dropped.
@@ -18,6 +21,8 @@ formats:
       - '^(?P<merchant>.+?)\s+(?P<mcc>\d{4})\s+(?P<city>.+?)\s+(?P<state>[A-Z]{2})$'
       - '^(?P<merchant>.+?)\s+(?P<state>[A-Z]{2})$'
       - '^(?P<merchant>.+)$'
+    mcc_check:
+      max_city_len: 13     # observed: every city on this format's card lines is <= 13 chars, truncated
     vendor_from: merchant
     rail: card
 

@@ -9,6 +9,7 @@ dependencies = [
   "rapidfuzz>=3.0",
   "reportlab>=4.0",
   "pyyaml>=6.0",
+  "iso18245>=1.4.1",       # MCC list (MIT)
 ]
 
 [project.optional-dependencies]

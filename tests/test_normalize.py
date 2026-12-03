@@ -39,10 +39,38 @@ def test_clean_vendor(raw, clean):
 
 def test_card_line_with_mcc_city_state():
     n = norm("DC 1234 Debit Card purch EXAMPL",
-             "DC 1234 Debit Card purch EXAMPLE FUEL 625 5541 SOMEWHERE CITY UT")
+             "DC 1234 Debit Card purch EXAMPLE FUEL 625 5541 SOMEWHERE CIT UT")
     assert (n.rule_id, n.rail, n.vendor_norm) == ("cu_card_dc", "card", "EXAMPLE FUEL")
     assert (n.detail("mcc"), n.detail("city"), n.detail("state"), n.detail("last4")) == \
-        ("5541", "SOMEWHERE CITY", "UT", "1234")
+        ("5541", "SOMEWHERE CIT", "UT", "1234")
+
+
+@pytest.mark.parametrize("rest,mcc,city,vendor", [
+    # store number first, true MCC later
+    ("EXAMPLE STOP 0436 INSIDE 5541 SOMEWHERE CIT UT", "5541", "SOMEWHERE CIT", "EXAMPLE STOP INSIDE"),
+    ("EXAMPLE GRILL 0080 TOWN LA 5812 WEST TOWN UT", "5812", "WEST TOWN", "EXAMPLE GRILL TOWN LA"),
+    # street number in front of an address: no MCC, merchant still found
+    ("EXAMPLE MART  1120 MAIN ST TOWN UT", None, None, "EXAMPLE MART MAIN ST TOWN"),
+    # valid codes that are really addresses: reserved 3000-3999 range / city too long
+    ("EXAMPLE STORE 1234  1111 S 3568 W WEST TOWN UT", None, None, "EXAMPLE STORE S W WEST TOWN"),
+    ("EXAMPLE FOOD 1234  2222 WEST 7800 SOUT WEST TOWN UT", None, None,
+     "EXAMPLE FOOD WEST SOUT WEST TOWN"),
+    # one run of digits where the city should be (card-not-present): MCC kept, number is not a city
+    ("EXAMPLE INSURANCE 6300 4737 UT", "6300", None, "EXAMPLE INSURANCE"),
+    # ...but not when the code is invalid or reserved
+    ("EXAMPLE STORE 0436 4737 UT", None, None, "EXAMPLE STORE"),
+    ("EXAMPLE STORE 3568 4737 UT", None, None, "EXAMPLE STORE"),
+    ("EXAMPLE FUEL 377 5542 SOMEWHERE UT", "5542", "SOMEWHERE", "EXAMPLE FUEL"),
+])
+def test_mcc_validated(rest, mcc, city, vendor):
+    n = norm("DC 1234 Debit Card purch EXAMPL", "DC 1234 Debit Card purch " + rest)
+    assert (n.detail("mcc"), n.detail("city"), n.detail("state"), n.vendor_norm) == \
+        (mcc, city, "UT", vendor)
+
+
+def test_numeric_city_slot_kept_as_ref():
+    n = norm("DC 1234 Debit Card purch EXAMPL", "DC 1234 Debit Card purch EXAMPLE INSURANCE 6300 4737 UT")
+    assert (n.detail("ref"), n.detail("city")) == ("4737", None)
 
 
 def test_card_return_is_still_card():
