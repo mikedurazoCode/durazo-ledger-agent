@@ -1,17 +1,19 @@
 # Vendors that sell many kinds of goods/services, or rails with no payee.
 # Confidence is capped at 0.60 unless a CLIENT ruling covers the vendor + amount pattern (ARCHITECTURE §7.3).
+# Matching: a name or alias matches when its letters/digits equal a run of whole words in the
+# cleaned vendor name, spaces ignored ("SAMS CLUB" matches "SAMSCLUB"; "TARGET" does not match "TARGETED").
 vendors:
-  - AMAZON
-  - WALMART
-  - COSTCO
-  - SAMS CLUB
-  - HOME DEPOT
-  - LOWES
-  - TARGET
-  - PAYPAL
-  - VENMO
-  - ZELLE
-  - CASH APP
+  - {name: AMAZON, aliases: [AMZN]}
+  - {name: WALMART, aliases: [WAL MART, WM SUPERCENTER]}
+  - {name: COSTCO}
+  - {name: SAMS CLUB}
+  - {name: HOME DEPOT}
+  - {name: LOWES}
+  - {name: TARGET}
+  - {name: PAYPAL}
+  - {name: VENMO}
+  - {name: ZELLE}
+  - {name: CASH APP}
 rails_without_payee:
   - ATM WITHDRAWAL
   - CASH WITHDRAWAL
