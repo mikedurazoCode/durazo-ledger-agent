@@ -9,6 +9,7 @@
 #   mcc_check   validate a captured `mcc` (ISO 18245 list, not 3000-3999, plausible city);
 #               max_city_len = the institution's city width. A failed token is masked and the
 #               pattern retried, then the next rest pattern is tried.
+#   cut_store_number  merchant text ends where a store number / street address begins.
 #   rail        card | ach | check | transfer | atm | cash | fee | interest | deposit | dispute | adjustment
 # Recognized groups: merchant company entry member_name member_ref share check_no last4 mcc city state ref kind
 # A line that matches no rule gets rail `unknown` and is reported; it is never dropped.
@@ -23,6 +24,7 @@ formats:
       - '^(?P<merchant>.+)$'
     mcc_check:
       max_city_len: 13     # observed: every city on this format's card lines is <= 13 chars, truncated
+    cut_store_number: true
     vendor_from: merchant
     rail: card
 
@@ -31,6 +33,7 @@ formats:
     rest:
       - '^(?P<merchant>.+?)\s+(?P<state>[A-Z]{2})$'
       - '^(?P<merchant>.+)$'
+    cut_store_number: true
     vendor_from: merchant
     rail: card
 
@@ -39,6 +42,7 @@ formats:
     rest:
       - '^(?P<merchant>.+?)\s+(?P<state>[A-Z]{2})$'
       - '^(?P<merchant>.+)$'
+    cut_store_number: true
     vendor_from: merchant
     rail: card
 

@@ -12,7 +12,7 @@ report those lines. Nothing is dropped.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Iterable
 
@@ -23,10 +23,13 @@ from ledger.intake.ofx import OFXTransaction
 
 KNOWLEDGE = Path(__file__).resolve().parents[3] / "knowledge"
 
-__all__ = ["DescriptorRule", "Normalized", "Normalizer", "clean_vendor", "load_normalizer"]
+__all__ = ["DescriptorRule", "Normalized", "Normalizer", "clean_vendor", "cut_at_store_number",
+           "load_normalizer", "refine_batch"]
+
+OFX_NAME_WIDTH = 32       # OFX <NAME> is A-32: a 32-character NAME may have been cut short
 
 _FIELDS = ("merchant", "company", "entry", "member_name", "member_ref", "share", "check_no",
-           "last4", "mcc", "city", "state", "ref", "kind")
+           "last4", "mcc", "city", "state", "ref", "kind", "truncated_name")
 
 
 @dataclass(frozen=True)
@@ -38,6 +41,7 @@ class DescriptorRule:
     vendor_from: str | None = None
     vendor: str | None = None
     mcc_max_city_len: int | None = None   # set = validate captured MCCs (see _mcc_ok)
+    cut_store_number: bool = False        # merchant ends where the store number / address starts
 
 
 @dataclass(frozen=True)
@@ -82,6 +86,22 @@ def clean_vendor(raw: str) -> str:
 
 
 _DIGIT = re.compile(r"\d")
+_NUM_TOKEN = re.compile(r"^\d+$")
+
+
+def cut_at_store_number(merchant: str) -> str:
+    """Card merchant text is often NAME + store number + street address. Cut at the first
+    number token of 3+ digits, or a 1-2 digit token that another number token follows
+    ("ROUND UP 1  1531 NW STATE" -> "ROUND UP"; "RANCHO 1 ICE CREAM" is kept whole).
+    The first token is never cut, so a name is never emptied."""
+    tokens = merchant.split()
+    for i in range(1, len(tokens)):
+        t = tokens[i]
+        if not _NUM_TOKEN.match(t):
+            continue
+        if len(t) >= 3 or any(_NUM_TOKEN.match(x) for x in tokens[i + 1:]):
+            return " ".join(tokens[:i])
+    return merchant
 
 
 def _mcc_ok(mcc: str, city: str | None, max_city_len: int) -> bool:
@@ -165,6 +185,8 @@ class Normalizer:
             else:
                 raw_vendor = rule.vendor or ""
             raw_vendor, processor = self._strip_processor(raw_vendor)
+            if rule.cut_store_number:
+                raw_vendor = cut_at_store_number(raw_vendor)
             vendor = clean_vendor(raw_vendor) if rule.vendor_from else (rule.vendor or "")
             details = tuple(sorted((k, v) for k, v in groups.items() if k in _FIELDS))
             # A bare processor with no merchant leaves vendor "" : resolved by question, not by name.
@@ -192,7 +214,53 @@ def load_normalizer(knowledge_dir: str | Path = KNOWLEDGE) -> Normalizer:
             # Case-sensitive on purpose: a state code is two CAPITAL letters.
             rest=tuple(re.compile(x) for x in r.get("rest", [])),
             vendor_from=r.get("vendor_from"), vendor=r.get("vendor"),
-            mcc_max_city_len=(r.get("mcc_check") or {}).get("max_city_len")))
+            mcc_max_city_len=(r.get("mcc_check") or {}).get("max_city_len"),
+            cut_store_number=bool(r.get("cut_store_number", False))))
     procs = [Processor(re.compile(p["pattern"], re.IGNORECASE), p["processor"])
              for p in yaml.safe_load((kd / "rules" / "processors.yml").read_text(encoding="utf-8"))]
     return Normalizer(rules, procs)
+
+
+def _compact(s: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", s.upper())
+
+
+def refine_batch(lines: Iterable[Normalized]) -> list[Normalized]:
+    """Second pass over a batch of card lines (all downloads of a client, before dedupe).
+
+    1. Cities: the set of `city` values captured on lines whose MCC passed validation.
+       A card vendor ending in one of them has it stripped ("MAVERIK SALT LAKE CIT" ->
+       "MAVERIK"); the city moves to details. Never strips a vendor to nothing.
+    2. Truncated names: a vendor taken from a NAME of exactly OFX_NAME_WIDTH characters is
+       expanded to the one other vendor in the batch it is a strict prefix of ("WM SUPE"
+       -> "WM SUPERCENTER"). No unique candidate, or an exact match exists: left as is.
+    Deterministic for a given batch; the raw text is untouched.
+    """
+    lines = list(lines)
+    cities = sorted({n.detail("city").upper() for n in lines
+                     if n.rail == "card" and n.detail("mcc") and n.detail("city")},
+                    key=lambda c: (-len(c.split()), c))
+    out = []
+    for n in lines:
+        if n.rail == "card" and n.vendor_norm:
+            v = n.vendor_norm
+            for c in cities:
+                if v.endswith(" " + c):
+                    v = v[: -len(c) - 1].strip()
+                    det = dict(n.details)
+                    det.setdefault("city", c)
+                    n = replace(n, vendor_norm=v, details=tuple(sorted(det.items())))
+                    break
+        out.append(n)
+    known = {n.vendor_norm for n in out if n.rail == "card" and n.vendor_norm}
+    final = []
+    for n in out:
+        if n.rail == "card" and len(n.txn.name.strip()) == OFX_NAME_WIDTH and n.vendor_norm:
+            c = _compact(n.vendor_norm)
+            longer = sorted({k for k in known if k != n.vendor_norm and _compact(k).startswith(c)})
+            if len(longer) == 1:
+                det = dict(n.details)
+                det["truncated_name"] = n.vendor_norm
+                n = replace(n, vendor_norm=longer[0], details=tuple(sorted(det.items())))
+        final.append(n)
+    return final

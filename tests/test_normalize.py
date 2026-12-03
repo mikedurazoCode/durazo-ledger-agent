@@ -5,7 +5,8 @@ from decimal import Decimal
 import pytest
 
 from ledger.intake.ofx import OFXTransaction
-from ledger.normalize import clean_vendor, load_normalizer, merge_downloads
+from ledger.normalize import (clean_vendor, cut_at_store_number, load_normalizer, merge_downloads,
+                              refine_batch)
 from ledger.recon import pair_transfers
 
 N = load_normalizer()
@@ -47,14 +48,13 @@ def test_card_line_with_mcc_city_state():
 
 @pytest.mark.parametrize("rest,mcc,city,vendor", [
     # store number first, true MCC later
-    ("EXAMPLE STOP 0436 INSIDE 5541 SOMEWHERE CIT UT", "5541", "SOMEWHERE CIT", "EXAMPLE STOP INSIDE"),
-    ("EXAMPLE GRILL 0080 TOWN LA 5812 WEST TOWN UT", "5812", "WEST TOWN", "EXAMPLE GRILL TOWN LA"),
+    ("EXAMPLE STOP 0436 INSIDE 5541 SOMEWHERE CIT UT", "5541", "SOMEWHERE CIT", "EXAMPLE STOP"),
+    ("EXAMPLE GRILL 0080 TOWN LA 5812 WEST TOWN UT", "5812", "WEST TOWN", "EXAMPLE GRILL"),
     # street number in front of an address: no MCC, merchant still found
-    ("EXAMPLE MART  1120 MAIN ST TOWN UT", None, None, "EXAMPLE MART MAIN ST TOWN"),
+    ("EXAMPLE MART  1120 MAIN ST TOWN UT", None, None, "EXAMPLE MART"),
     # valid codes that are really addresses: reserved 3000-3999 range / city too long
-    ("EXAMPLE STORE 1234  1111 S 3568 W WEST TOWN UT", None, None, "EXAMPLE STORE S W WEST TOWN"),
-    ("EXAMPLE FOOD 1234  2222 WEST 7800 SOUT WEST TOWN UT", None, None,
-     "EXAMPLE FOOD WEST SOUT WEST TOWN"),
+    ("EXAMPLE STORE 1234  1111 S 3568 W WEST TOWN UT", None, None, "EXAMPLE STORE"),
+    ("EXAMPLE FOOD 1234  2222 WEST 7800 SOUT WEST TOWN UT", None, None, "EXAMPLE FOOD"),
     # one run of digits where the city should be (card-not-present): MCC kept, number is not a city
     ("EXAMPLE INSURANCE 6300 4737 UT", "6300", None, "EXAMPLE INSURANCE"),
     # ...but not when the code is invalid or reserved
@@ -66,6 +66,35 @@ def test_mcc_validated(rest, mcc, city, vendor):
     n = norm("DC 1234 Debit Card purch EXAMPL", "DC 1234 Debit Card purch " + rest)
     assert (n.detail("mcc"), n.detail("city"), n.detail("state"), n.vendor_norm) == \
         (mcc, city, "UT", vendor)
+
+
+@pytest.mark.parametrize("raw,cut", [
+    ("EXAMPLE MART 1234  5678 S 900 E", "EXAMPLE MART"),
+    ("EXAMPLE STOP 1  1531 NW STATE", "EXAMPLE STOP"),       # short number followed by a number
+    ("EXAMPLE 1 ICE CREAM  AM", "EXAMPLE 1 ICE CREAM  AM"),  # short number inside a name: kept
+    ("7EXAMPLE 1 309 E 400 SOUTH", "7EXAMPLE"),
+    ("1234 EXAMPLE", "1234 EXAMPLE"),                       # first token never cut
+])
+def test_cut_at_store_number(raw, cut):
+    assert cut_at_store_number(raw) == cut
+
+
+def test_refine_batch_strips_known_city_and_expands_truncated_name():
+    a = norm("DC 1234 Debit Card purch EXAMPL", "DC 1234 Debit Card purch EXAMPLE FUEL 625 5541 SOMEWHERE CIT UT")
+    b = norm("Debit Card purch COMMENT EXAMPLE", "Debit Card purch COMMENT EXAMPLE FUEL SOMEWHERE CIT UT")
+    full = norm("DC 1234 Debit Card purch EXAMPL", "DC 1234 Debit Card purch EXAMPLE SUPERSTORE 77 5411 OTHER TOWN UT")
+    short = norm("Debit Withdrawal COMMENT EXAMPLE", "1234")          # NAME is exactly 32 chars
+    assert len(short.txn.name) == 32 and short.vendor_norm == "EXAMPLE"
+    unknown_city = norm("Debit Card purch COMMENT CAFE", "Debit Card purch COMMENT EXAMPLE CAFE NOWHERE UT")
+    ra, rb, rf, rs, ru = refine_batch([a, b, full, short, unknown_city])
+    assert rb.vendor_norm == "EXAMPLE FUEL" and rb.detail("city") == "SOMEWHERE CIT"
+    assert ru.vendor_norm == "EXAMPLE CAFE NOWHERE"      # city never seen with a valid MCC: kept
+    # "EXAMPLE" is a prefix of two vendors (EXAMPLE FUEL, EXAMPLE SUPERSTORE): not expanded
+    assert rs.vendor_norm == "EXAMPLE"
+    short2 = norm("Debit Withdrawal COMMENT EXAMPLE", "1234")
+    short2 = type(short2)(**{**short2.__dict__, "vendor_norm": "EXAMPLE SUP"})
+    assert refine_batch([a, full, short2])[2].vendor_norm == "EXAMPLE SUPERSTORE"
+    assert refine_batch([a, full, short2])[2].detail("truncated_name") == "EXAMPLE SUP"
 
 
 def test_numeric_city_slot_kept_as_ref():
