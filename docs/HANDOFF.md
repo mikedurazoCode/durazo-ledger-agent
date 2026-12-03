@@ -19,6 +19,30 @@ Last updated 2026-12-03 (cloud session). Read this first, then `ARCHITECTURE.md`
 - **Pilot accuracy (2026-12-03):** firm chose "review corrections only": accuracy = postings left unchanged in the 100% review (Decision 25 amended).
 - **Open questions for the firm (status as of the first upload; all three are now answered above):** (a) no hand-prepared financials exist, so the pilot needs another accuracy measure (proposed: firm blind-codes a random sample + 100% review); (b) revenue arrives through a freight factoring company, so its statements are needed to gross up revenue (S0 revenue method); (c) entity type.
 
+## Phase 2 status (2026-12-03, cloud session)
+- **Normalization fixes found on pilot data:**
+  - **MCC validation:** an MCC is accepted only if it is on the ISO 18245 list (`iso18245`, MIT), is outside the reserved 3000–3999 range, and is followed by a plausible city. A plausible city has no digits and is at most 13 characters (the city width seen in this bank's format), or is a lone number, kept as `ref`. Web checks confirmed that lone number is the merchant's phone fragment.
+  - **Card merchants:** the name is cut at the store number. `refine_batch()` then strips a trailing city that was seen on a line with a validated MCC, and expands a name cut short by the 32-character OFX NAME field to the one vendor it is a prefix of.
+  - **Result:** 150 vendor keys became 118.
+- **Built:**
+  - `ledger.ledger.accounts`: the chart, from the master plus the industry add-on, filtered by entity.
+  - `ledger.classify.rulings`: the §6.2 store. The firm-wide store refuses client scope. Supersession applies going forward only.
+  - `ledger.classify.confidence`: §7.3 scoring, in Decimal.
+  - `ledger.classify.multi_purpose`: alias-aware matching.
+  - `ledger.classify.cascade`: the §7.1 order. Hard routes become questions. Equal rulings that disagree become a question.
+  - 97 tests, all synthetic.
+- **Firm decision 2026-12-03:** the pilot client is trucking (NAICS 484), so the 484 add-on applies. The 6-digit code is still open.
+- **Interpretations to confirm with the firm:**
+  - "First time a vendor appears" (−0.05) applies to the vendor's earliest line only, keyed on the exact cleaned name.
+  - The −0.15 for money out over $2,500 applies to every vendor, insurance included, as the spec reads.
+  - Unidentified deposits under $1,000 also become questions; the spec is silent on them.
+- **Where rulings live:**
+  - Proposed rulings from research sit in the client folder (`.ledger/rulings.jsonl`, status `proposed`).
+  - They move to `knowledge/vendors/rulings.jsonl` only after firm approval.
+  - Fuel rulings are tiered by amount.
+  - Restaurants, groceries, retail and multi-purpose stores get no ruling and become questions (§7.4).
+- **Waiting on the firm:** review of the first proposed rulings (review workbook in the client folder's `Reports/`). After approval: promote the approved rulings, then Phase 3.
+
 ## Next (Phase 1): Atlas Heavy Hauling pilot
 - Client folder: `%USERPROFILE%\Desktop\Atlas Heavy Hauling`. The Letterhead 2026 PDF is in that folder.
 - Never modify the source files. Copy them into `_source\` inside the client folder, per ARCHITECTURE §5.
