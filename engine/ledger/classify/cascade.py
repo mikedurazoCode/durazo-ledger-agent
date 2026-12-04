@@ -174,6 +174,20 @@ def classify_all(lines: Iterable[Normalized], ctx: ClientContext, transfers: Tra
                 else:
                     out.append(Classification(n, None, "question", "owner_money_entity_choice"))
                 continue
+            # A transfer to/from another member's account is answered by the client, never
+            # by research: only an active client ruling written for the transfer rail, with
+            # the exact counterparty name, resolves it.
+            if u is not None and u.reason == "other_member" and n.vendor_norm:
+                r, conflict = _pick([r for r in client_store.in_force(n.txn.date_posted)
+                                     if r.scope_kind == "client" and r.status != "proposed"
+                                     and r.match.get("rail") == "transfer" and r.matches(n)])
+                if conflict:
+                    out.append(Classification(n, None, "question", "ruling_conflict:client"))
+                    continue
+                if r is not None:
+                    out.append(finish(n, r.account, "client", "client_ruling_transfer",
+                                      r.ruling_id, "client_exact"))
+                    continue
             out.append(Classification(n, None, "question",
                                       f"transfer_{u.reason if u else 'not_in_report'}"))
             continue

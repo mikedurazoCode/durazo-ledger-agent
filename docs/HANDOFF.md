@@ -68,6 +68,13 @@ Last updated 2026-12-03 (cloud session). Read this first, then `ARCHITECTURE.md`
   - 5310 inherits Schedule C line 39 (Part III). IRS guidance ties Part III to goods sold, so the firm should confirm the tax line; line 9 is the alternative.
   - Capitalizing a truck bought by check.
   - Checks with no image.
+- **Firm decisions 2026-12-04, fourth round:**
+  - Transfers to a sister company → owner draws. Cascade change: an active client ruling written for the transfer rail, with the exact counterparty name, can now resolve an unpaired other-member transfer. A proposed ruling or a name-only ruling never does.
+  - Warehouse and supercenter stores → 6500 Office Expense.
+  - Home-improvement stores → 6710 Repairs – Building (new 484 sub-account).
+  - All vehicle repairs, parts and mechanic labor → 6720 Repairs – Vehicles (new 484 sub-account). The industry repair rulings proposed for the knowledge base now point to 6720.
+  - 106 tests.
+- **Chart review note:** 6710 is not trucking-specific; at the post-pilot chart review it likely belongs in the master chart.
 - **Design note:** a firm-approved client ruling (level 2) beats every proposed ruling, even a more specific one. When the firm approves a payee-wide rule, keep it narrow (e.g. a `check_memo` condition), so proposed memo-specific rulings for the same payee still apply.
 
 ## Next (Phase 1): Atlas Heavy Hauling pilot

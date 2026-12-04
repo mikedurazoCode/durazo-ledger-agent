@@ -19,6 +19,8 @@ accounts:
 - {num: 6515, parent: 6510, en: ELD / Telematics,              es: ELD / Telemática}
 - {num: 6525, parent: 6060, en: Load Boards & Dispatch Fees,   es: Bolsas de Carga y Despacho}
 - {num: 6860, parent: 6850, en: Driver Per Diem,               es: Viáticos de Choferes, note: "M&IE portion -> 8110 (80%)"}
+- {num: 6710, parent: 6700, en: Repairs – Building,            es: Reparaciones – Edificio}
+- {num: 6720, parent: 6700, en: Repairs – Vehicles,            es: Reparaciones – Vehículos, note: "Trucks, trailers and autos: parts, shop and mechanic labor (firm 2026-12-04)"}
 - {num: 6870, parent: 6800, en: Drug Testing & DOT Compliance, es: Pruebas Antidoping y Cumplimiento DOT}
 hard_routes:
   - factoring_advances   # factoring company deposits are NOT revenue by themselves; reconcile to invoices

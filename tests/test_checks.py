@@ -118,3 +118,22 @@ def test_superseded_firm_ruling_applies_before_successor_date():
     res = run([early, late], firm=[old, new])
     assert res[early.txn.txn_id].account == 6700
     assert res[late.txn.txn_id].account == 6750
+
+
+def test_other_member_transfer_needs_an_active_client_ruling_for_the_transfer_rail():
+    mk = lambda d: line("Home banking Withdrawal Transfer to COMMENT To SISTER CO 1234 Share 1",
+                        "", "-80.00", day=d)
+    a, b, c = mk(5), mk(6), mk(7)
+    v = a.vendor_norm
+    assert v and a.rail == "transfer"
+    # name-only ruling (no rail) and a proposed one never resolve a member transfer
+    loose = ruling("C-1", v, 6700, scope="client")
+    prop = ruling("C-2", v, 3020, scope="client", status="proposed", basis="researched",
+                  identity="0.95", purpose="0.95", match={"rail": "transfer"})
+    res = run([a], client=[loose, prop])
+    assert res[a.txn.txn_id].reason == "transfer_other_member"
+    ok = ruling("C-3", v, 3020, scope="client", match={"rail": "transfer", "direction": "out"})
+    res = run([b, c], client=[loose, ok])
+    x = res[b.txn.txn_id]
+    assert (x.account, x.source, x.reason, x.ruling_id) == (3020, "client", "client_ruling_transfer", "C-3")
+    assert res[c.txn.txn_id].score.value == D("0.98")
