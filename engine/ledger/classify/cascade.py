@@ -1,14 +1,16 @@
 """Classification order (ARCHITECTURE §7.1, stages S4-S6). First match wins.
 
 1. Structural: transfer pairs, the owner's personal account, bank dividends and bank fees.
+   A check whose payee came from the check register (ledger.normalize.checks) is no longer
+   a hard route: it goes through the vendor levels below under the payee's name.
    Hard routes (checks without payee, ATM/cash, unpaired transfers, disputes, bank
    adjustments, unidentified deposits, unrecognized lines) become questions here:
    they are never classified by vendor name (§7.2, S4).
-2. Client ruling (exact vendor; then fuzzy token_set_ratio >= 92).
+2. Client ruling, status active (exact vendor; then fuzzy token_set_ratio >= 92).
 3. Industry ruling for the client's NAICS (active = firm-approved).
 4. Firm-wide ruling (active).
 5. Learned pattern: >= 3 consistent prior entries for the vendor in the client's history.
-6. Research: a *proposed* ruling (applies within the confidence bands, §7.4).
+6. Research: a *proposed* ruling, any scope (applies within the confidence bands, §7.4).
 7. Question.
 
 Within one level, the most specific ruling wins (payment method / direction / amount beat
@@ -179,7 +181,7 @@ def classify_all(lines: Iterable[Normalized], ctx: ClientContext, transfers: Tra
             out.append(finish(n, STRUCTURAL_RAIL[n.rail], "structural", f"rail_{n.rail}",
                               kind="structural"))
             continue
-        if n.rail in HARD_ROUTE_RAIL:
+        if n.rail in HARD_ROUTE_RAIL and not (n.rail == "check" and n.detail("payee")):
             out.append(Classification(n, None, "question", HARD_ROUTE_RAIL[n.rail]))
             continue
         if not n.vendor_norm:
@@ -187,10 +189,13 @@ def classify_all(lines: Iterable[Normalized], ctx: ClientContext, transfers: Tra
             continue
 
         d = n.txn.date_posted
-        client_rulings = [r for r in client_store.in_force(d) if r.scope_kind == "client"]
+        # Level 2 is the client's own decisions (active). A client-scope ruling the agent
+        # proposed (status proposed) is research: it is scored at level 6, never as 0.98.
+        client_rulings = [r for r in client_store.in_force(d)
+                          if r.scope_kind == "client" and r.status != "proposed"]
         proposed = [r for r in client_store.in_force(d) + firm_store.in_force(d)
-                    if r.scope_kind != "client" and r.status == "proposed"]
-        active_fw = [r for r in firm_store.in_force(d) if r.status == "active"]
+                    if r.status == "proposed"]
+        active_fw = [r for r in firm_store.in_force(d) if r.status != "proposed"]
 
         # ---- 2. client ruling: exact, then fuzzy
         r, conflict = _pick([r for r in client_rulings if r.matches(n)])
@@ -235,7 +240,7 @@ def classify_all(lines: Iterable[Normalized], ctx: ClientContext, transfers: Tra
 
         # ---- 6. research (proposed rulings)
         pool = [r for r in proposed
-                if r.scope_kind == "firm" or _naics_ok(r.scope, ctx.naics)]
+                if r.scope_kind in ("firm", "client") or _naics_ok(r.scope, ctx.naics)]
         r, conflict = _pick([r for r in pool if r.matches(n)])
         if conflict:
             out.append(Classification(n, None, "question", "ruling_conflict:research"))

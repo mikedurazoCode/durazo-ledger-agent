@@ -23,6 +23,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Iterable
 
+from ledger.normalize.checks import fold
 from ledger.normalize.vendor import Normalized
 
 __all__ = ["Ruling", "RulingStore", "SCOPES_FIRMWIDE", "load_store"]
@@ -30,7 +31,7 @@ __all__ = ["Ruling", "RulingStore", "SCOPES_FIRMWIDE", "load_store"]
 _SCOPE = re.compile(r"^(firm|client|industry:\d{2,6})$")
 _STATUS = ("proposed", "active", "superseded")
 _BASIS = ("researched", "client_answer", "firm_approved")
-_MATCH_KEYS = ("vendor_norm", "rail", "direction", "amount_range", "processor")
+_MATCH_KEYS = ("vendor_norm", "rail", "direction", "amount_range", "processor", "check_memo")
 SCOPES_FIRMWIDE = ("firm", "industry")
 
 
@@ -84,6 +85,12 @@ class Ruling:
         m["vendor_norm"] = tuple(v.upper() for v in m["vendor_norm"])
         if m.get("direction") not in (None, "in", "out"):
             raise ValueError(f"ruling {rid}: direction must be in/out")
+        if m.get("check_memo") is not None:
+            cm = m["check_memo"]
+            cm = [cm] if isinstance(cm, str) else list(cm)
+            if not cm or not all(isinstance(x, str) and x.strip() for x in cm):
+                raise ValueError(f"ruling {rid}: check_memo must be non-empty text")
+            m["check_memo"] = tuple(fold(x) for x in cm)
         if m.get("amount_range") is not None:
             lo, hi = (_dec(x) for x in m["amount_range"])
             if lo is not None and hi is not None and lo > hi:
@@ -111,6 +118,8 @@ class Ruling:
         m["vendor_norm"] = list(m["vendor_norm"]) if len(m["vendor_norm"]) > 1 else m["vendor_norm"][0]
         if m.get("amount_range") is not None:
             m["amount_range"] = [None if x is None else str(x) for x in m["amount_range"]]
+        if m.get("check_memo") is not None:
+            m["check_memo"] = list(m["check_memo"])
         d = {"ruling_id": self.ruling_id, "scope": self.scope, "match": m,
              "result": {"account": self.account, "split": self.split},
              "confidence_basis": self.confidence_basis, "evidence": list(self.evidence),
@@ -131,8 +140,10 @@ class Ruling:
 
     @property
     def specificity(self) -> int:
-        """More constraints = more specific. Payment-method / amount rules beat name-only."""
-        return sum(1 for k in ("rail", "direction", "amount_range", "processor") if self.match.get(k))
+        """More constraints = more specific. Payment-method / amount / check-memo rules beat
+        name-only."""
+        return sum(1 for k in ("rail", "direction", "amount_range", "processor", "check_memo")
+                   if self.match.get(k))
 
     def matches_except_vendor(self, n: Normalized) -> bool:
         m = self.match
@@ -142,6 +153,11 @@ class Ruling:
             return False
         if m.get("processor") and m["processor"] != n.processor:
             return False
+        if m.get("check_memo"):
+            # memo written on the check (check register); any listed phrase, accents ignored
+            memo = n.detail("check_memo") or ""
+            if not any(x in memo for x in m["check_memo"]):
+                return False
         if m.get("amount_range"):
             lo, hi = m["amount_range"]
             a = abs(n.txn.amount)

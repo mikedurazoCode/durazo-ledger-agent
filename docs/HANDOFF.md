@@ -43,6 +43,28 @@ Last updated 2026-12-03 (cloud session). Read this first, then `ARCHITECTURE.md`
   - Restaurants, groceries, retail and multi-purpose stores get no ruling and become questions (§7.4).
 - **Waiting on the firm:** review of the first proposed rulings (review workbook in the client folder's `Reports/`). After approval: promote the approved rulings, then Phase 3.
 
+## Phase 2 update (2026-12-04, cloud session)
+- **Check images received.** The firm sent the client's check images. Each check was transcribed into the client's `.ledger/check_register.jsonl` (account, check number, amount, payee, memo, date written, image file, note).
+- **Built:**
+  - `ledger.normalize.checks`: the §7.2 check-register lookup. A record applies only when the account, the check number and the amount all agree with the bank line. The amount read from the image only verifies the match; the bank's amount is posted. The report lists mismatches, checks with no record, unused records, and records applied to more than one line (bank double postings).
+  - Rulings gain the `check_memo` match key: phrases matched against the memo on the check, accents ignored. A payee can then have different accounts by purpose (payroll vs. a fuel reimbursement). It counts toward specificity.
+  - Cascade: a check with a payee from the register leaves the hard route and goes through the vendor levels.
+  - Cascade: a client-scope ruling the agent proposed (status `proposed`) is scored as research (identity × purpose), never as a 0.98 client ruling.
+  - Cascade fix: superseded firm/industry rulings now apply to dates before their successor takes effect, as the forward-only rule requires. They used to be dropped.
+  - 105 tests, all synthetic.
+- **Firm instructions 2026-12-04, recorded as client rulings:**
+  - Insurance-related vendors → insurance.
+  - Restaurants → 8100 Meals 50%. The 80% DOT rate (8110) was not applied: it needs proof the meal was during a DOT hours-of-service trip.
+- **Agent categorization, all as proposed rulings scored by evidence:**
+  - Personal-looking retail → owner draws (Schedule C, §8.4).
+  - Auto parts and service → repairs.
+  - IRS payments that equal the Form 2290 amounts → 6160. Checked against the IRS instructions for Form 2290, revision 07/2026.
+  - Fuel-station purchases under $50 stay questions.
+- **Firm decisions now needed:**
+  - Worker classification: checks marked as payroll go to Payroll Clearing (§8.3) until the firm says W-2 (payroll register needed) or 1099 (contract labor).
+  - Capitalizing a truck bought by check.
+  - Checks with no image.
+
 ## Next (Phase 1): Atlas Heavy Hauling pilot
 - Client folder: `%USERPROFILE%\Desktop\Atlas Heavy Hauling`. The Letterhead 2026 PDF is in that folder.
 - Never modify the source files. Copy them into `_source\` inside the client folder, per ARCHITECTURE §5.
