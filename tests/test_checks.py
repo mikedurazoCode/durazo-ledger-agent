@@ -135,5 +135,19 @@ def test_other_member_transfer_needs_an_active_client_ruling_for_the_transfer_ra
     ok = ruling("C-3", v, 3020, scope="client", match={"rail": "transfer", "direction": "out"})
     res = run([b, c], client=[loose, ok])
     x = res[b.txn.txn_id]
-    assert (x.account, x.source, x.reason, x.ruling_id) == (3020, "client", "client_ruling_transfer", "C-3")
+    assert (x.account, x.source, x.reason, x.ruling_id) == (3020, "client", "client_answer:transfer_other_member", "C-3")
     assert res[c.txn.txn_id].score.value == D("0.98")
+
+
+def test_hard_routes_resolved_only_by_active_client_rule_for_their_rail():
+    cash = line("Cash Withdrawal", "", "-400.00", day=3)
+    chk = line("Draft Withdrawal DRAFT 77", "", "-90.00", day=4)
+    assert cash.rail == "cash" and chk.rail == "check", (cash.rail, chk.rail)
+    rules = [ruling("C-1", cash.vendor_norm, 3020, scope="client", match={"rail": "cash"}),
+             ruling("C-2", chk.vendor_norm, 6700, scope="client", match={"rail": "check"})]
+    res = run([cash, chk], client=rules)
+    c = res[cash.txn.txn_id]
+    assert (c.account, c.reason, c.score.value) == (3020, "client_answer:cash_withdrawal", D("0.93"))
+    assert res[chk.txn.txn_id].reason == "check_no_payee"          # never by a name rule
+    res = run([cash], client=[ruling("C-3", cash.vendor_norm, 3020, scope="client")])
+    assert res[cash.txn.txn_id].reason == "cash_withdrawal"        # rule must name the rail

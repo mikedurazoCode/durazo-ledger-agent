@@ -74,6 +74,8 @@ Last updated 2026-12-03 (cloud session). Read this first, then `ARCHITECTURE.md`
   - Home-improvement stores → 6710 Repairs – Building (new 484 sub-account).
   - All vehicle repairs, parts and mechanic labor → 6720 Repairs – Vehicles (new 484 sub-account). The industry repair rulings proposed for the knowledge base now point to 6720.
   - 106 tests.
+- **Firm decisions 2026-12-04, fifth round:** card disputes → Other Income; cash withdrawals → owner draws; check deposits → revenue; grocery stores → owner draws. A bank correction of a duplicate check posting takes the check's account, so the check counts once.
+- **Cascade (generalized):** the client's answer (an active client ruling written for the line's rail, with the exact name) resolves hard routes: member transfers, ATM/cash, disputes, adjustments, deposits. Checks without a payee and unrecognized lines still need a per-item answer, because their names are generic. 107 tests.
 - **Chart review note:** 6710 is not trucking-specific; at the post-pilot chart review it likely belongs in the master chart.
 - **Design note:** a firm-approved client ruling (level 2) beats every proposed ruling, even a more specific one. When the firm approves a payee-wide rule, keep it narrow (e.g. a `check_memo` condition), so proposed memo-specific rulings for the same payee still apply.
 

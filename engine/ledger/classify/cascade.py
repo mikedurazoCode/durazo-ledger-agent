@@ -5,7 +5,10 @@
    a hard route: it goes through the vendor levels below under the payee's name.
    Hard routes (checks without payee, ATM/cash, unpaired transfers, disputes, bank
    adjustments, unidentified deposits, unrecognized lines) become questions here:
-   they are never classified by vendor name (§7.2, S4).
+   they are never classified by research (§7.2, S4). The client's answer resolves one:
+   an active client ruling written for that rail with the exact name (member transfers,
+   ATM/cash, disputes, adjustments, deposits; never checks without payee or unrecognized
+   lines, whose names are generic).
 2. Client ruling, status active (exact vendor; then fuzzy token_set_ratio >= 92).
 3. Industry ruling for the client's NAICS (active = firm-approved).
 4. Firm-wide ruling (active).
@@ -49,6 +52,7 @@ HARD_ROUTE_RAIL = {
     "dispute": "card_dispute", "adjustment": "bank_adjustment",
     "deposit": "deposit_unidentified", "unknown": "unrecognized_line",
 }
+ANSWER_PER_ITEM = ("check", "unknown")    # hard routes a client ruling by name never resolves
 
 
 @dataclass(frozen=True)
@@ -157,6 +161,22 @@ def classify_all(lines: Iterable[Normalized], ctx: ClientContext, transfers: Tra
             return Classification(n, None, "question", f"low_confidence:{reason}", rid, sc, account)
         return Classification(n, account, source, reason, rid, sc)
 
+    def firm_answer(n: Normalized, reason: str) -> Classification | None:
+        """Hard routes and member transfers are answered by the client, never by research:
+        only an active client ruling written for the line's rail, with the exact vendor
+        name, resolves one. None = no answer on file."""
+        if not n.vendor_norm:
+            return None
+        r, conflict = _pick([r for r in client_store.in_force(n.txn.date_posted)
+                             if r.scope_kind == "client" and r.status != "proposed"
+                             and r.match.get("rail") == n.rail and r.matches(n)])
+        if conflict:
+            return Classification(n, None, "question", "ruling_conflict:client")
+        if r is not None:
+            return finish(n, r.account, "client", f"client_answer:{reason}", r.ruling_id,
+                          "client_exact")
+        return None
+
     out: list[Classification] = []
     for n in lines:
         tid = n.txn.txn_id
@@ -174,19 +194,10 @@ def classify_all(lines: Iterable[Normalized], ctx: ClientContext, transfers: Tra
                 else:
                     out.append(Classification(n, None, "question", "owner_money_entity_choice"))
                 continue
-            # A transfer to/from another member's account is answered by the client, never
-            # by research: only an active client ruling written for the transfer rail, with
-            # the exact counterparty name, resolves it.
-            if u is not None and u.reason == "other_member" and n.vendor_norm:
-                r, conflict = _pick([r for r in client_store.in_force(n.txn.date_posted)
-                                     if r.scope_kind == "client" and r.status != "proposed"
-                                     and r.match.get("rail") == "transfer" and r.matches(n)])
-                if conflict:
-                    out.append(Classification(n, None, "question", "ruling_conflict:client"))
-                    continue
-                if r is not None:
-                    out.append(finish(n, r.account, "client", "client_ruling_transfer",
-                                      r.ruling_id, "client_exact"))
+            if u is not None and u.reason == "other_member":
+                c = firm_answer(n, "transfer_other_member")
+                if c is not None:
+                    out.append(c)
                     continue
             out.append(Classification(n, None, "question",
                                       f"transfer_{u.reason if u else 'not_in_report'}"))
@@ -196,7 +207,11 @@ def classify_all(lines: Iterable[Normalized], ctx: ClientContext, transfers: Tra
                               kind="structural"))
             continue
         if n.rail in HARD_ROUTE_RAIL and not (n.rail == "check" and n.detail("payee")):
-            out.append(Classification(n, None, "question", HARD_ROUTE_RAIL[n.rail]))
+            # Checks without payee and unrecognized lines carry a generic name ("CHECK"), so a
+            # name rule would sweep all of them: those always need a per-item answer.
+            c = None if n.rail in ANSWER_PER_ITEM else firm_answer(n, HARD_ROUTE_RAIL[n.rail])
+            out.append(c if c is not None else
+                       Classification(n, None, "question", HARD_ROUTE_RAIL[n.rail]))
             continue
         if not n.vendor_norm:
             out.append(Classification(n, None, "question", "no_vendor_name"))
