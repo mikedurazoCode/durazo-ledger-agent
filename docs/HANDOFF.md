@@ -60,10 +60,15 @@ Last updated 2026-12-03 (cloud session). Read this first, then `ARCHITECTURE.md`
   - Auto parts and service → repairs.
   - IRS payments that equal the Form 2290 amounts → 6160. Checked against the IRS instructions for Form 2290, revision 07/2026.
   - Fuel-station purchases under $50 stay questions.
-- **Firm decisions now needed:**
-  - Worker classification: checks marked as payroll go to Payroll Clearing (§8.3) until the firm says W-2 (payroll register needed) or 1099 (contract labor).
+- **Firm decisions 2026-12-04, second round** (client rulings; the earlier rulings are superseded from 2026-01-01):
+  - Workers paid by check are 1099 contractors → 6070 Contract Labor.
+  - Gas-station purchases under $50 → 6105 Gasoline – Autos (new 484 sub-account). Purchases of $50 and over → 5310 Fuel – Trucks (COGS) (new 484 sub-account under 5300).
+  - Lease-to-own payments → 6600 lease expense.
+- **Open:**
+  - 5310 inherits Schedule C line 39 (Part III). IRS guidance ties Part III to goods sold, so the firm should confirm the tax line; line 9 is the alternative.
   - Capitalizing a truck bought by check.
   - Checks with no image.
+- **Design note:** a firm-approved client ruling (level 2) beats every proposed ruling, even a more specific one. When the firm approves a payee-wide rule, keep it narrow (e.g. a `check_memo` condition), so proposed memo-specific rulings for the same payee still apply.
 
 ## Next (Phase 1): Atlas Heavy Hauling pilot
 - Client folder: `%USERPROFILE%\Desktop\Atlas Heavy Hauling`. The Letterhead 2026 PDF is in that folder.

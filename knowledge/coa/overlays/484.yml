@@ -3,6 +3,8 @@
 # Sub-accounts roll up to a master account for tax-line mapping.
 naics: ["484110", "484121", "484122", "484220", "484230"]
 accounts:
+- {num: 5310, parent: 5300, en: Fuel – Trucks (COGS),          es: Combustible – Camiones (Costo de Ventas), note: "Firm choice 2026-12-04 to show truck fuel as a direct cost. Tax line inherited from 5300 (Sch C Part III, line 39): confirm, since Part III is for goods sold; Sch C line 9 is the alternative"}
+- {num: 6105, parent: 6100, en: Gasoline – Autos,              es: Gasolina – Autos}
 - {num: 6110, parent: 6100, en: Fuel & DEF,                    es: Combustible y DEF}
 - {num: 6120, parent: 6100, en: Tolls & Scales,                es: Casetas y Básculas}
 - {num: 6130, parent: 6700, en: Tires,                         es: Llantas}
